@@ -1,0 +1,5 @@
+# 未初始化时禁止岗位写入。
+roles:
+users:
+readonly: materials/**, analysis/**, settings/**, docs/**, README.md
+deny: .github/**, .gitmodules
