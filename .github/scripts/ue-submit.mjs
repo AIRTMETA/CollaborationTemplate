@@ -1,7 +1,7 @@
 // Run from the project root. No checkout of the main PR branch or local credential copy.
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-import { checkTask, scope, ueRole } from './scope-check.mjs'
+import { authorize } from './scope-check.mjs'
 
 const run = (cmd, args, input) => execFileSync(cmd, args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'inherit'] }).trim()
 const git = (...args) => run('git', args)
@@ -27,11 +27,10 @@ assert.equal(engine('status', '--porcelain'), '', '请先提交 UE 工作区的�
 const source = engine('rev-parse', 'HEAD')
 const base = api(main + 'commits/main')
 const text = path => Buffer.from(api(main + 'contents/' + path + '?ref=' + base.sha).content, 'base64').toString()
-const key = scope(text('settings/scopes.yml'), login, [file, link])
 const issue = api(main + 'issues/' + task)
 const plan = Number(issue.body?.match(/归属计划[：:]\s*#(\d+)/)?.[1])
 assert(Number.isSafeInteger(plan) && plan > 0)
-checkTask(issue, api(main + 'issues/' + plan), ueRole(text('settings/team.yml'), key, login), login)
+authorize(text('settings/team.yml'), text('settings/scopes.yml'), login, [file, link], issue, api(main + 'issues/' + plan), true)
 
 function existing(repo) {
   const prs = api('repos/' + repo + '/pulls?state=all&base=main&head=' + repo.split('/')[0] + ':' + encodeURIComponent(branch))

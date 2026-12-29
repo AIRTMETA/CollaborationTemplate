@@ -8,9 +8,9 @@ const list = value => value.split(',').map(v => v.trim()).filter(Boolean)
 const glob = value => new RegExp('^' + value.split('**').map(part =>
   part.split('*').map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*') + '$')
 
-export function scope(text, author, files) {
+export function scope(text, author, files, selected) {
   const roles = new Map(), users = new Map()
-  let section, restricted = [], bypass = []
+  let section, restricted = []
   for (const row of text.split(/\r?\n/)) {
     if (!row.trim() || row.trim().startsWith('#')) continue
     const i = row.indexOf(':')
@@ -18,24 +18,26 @@ export function scope(text, author, files) {
     if (!row.startsWith(' ')) {
       section = key
       if (['deny', 'readonly'].includes(key)) restricted.push(...list(value))
-      if (key === 'bypass') bypass = list(value)
     } else if (section === 'roles') roles.set(key, list(value))
     else if (section === 'users') users.set(key.toLowerCase(), value)
   }
-  const role = users.get(author.toLowerCase())
+  const assigned = list(users.get(author.toLowerCase()) || '')
+  const role = selected ?? (assigned.length === 1 ? assigned[0] : undefined)
+  assert(role && assigned.includes(role) && roles.has(role), '账号未获该任务岗位授权')
   const permissions = roles.get(role) || []
   const registration = permissions.includes(link) && permissions.includes('app/ue/deliveries/**')
   const matches = (path, patterns) => patterns.some(p => glob(p).test(path))
   for (const path of files) {
     const ue = path === 'app/ue' || path.startsWith('app/ue/')
     if (ue || path === '.gitmodules') assert(ue && registration, 'UE 路径仅限 UE 登记，子模块配置由管理员维护')
-    else if (bypass.includes(author)) continue
     assert(!matches(path, restricted) && matches(path, roles.get(role) || []), '越界改动 ' + JSON.stringify(path))
   }
   return role
 }
 
 export function checkTask(task, plan, role, login) {
+  assert.equal(task.body?.match(/^\*\*角色\*\*[：:]/gm)?.length, 1, '任务岗位不唯一')
+  assert.equal(task.body?.match(/归属计划[：:]\s*#\d+/g)?.length, 1, '任务计划不唯一')
   assert(!task.pull_request && task.state === 'open' && task.labels.some(l => l.name === 'task'), '需要开放的任务')
   assert(!plan.pull_request && plan.state === 'open' && plan.labels.some(l => l.name === 'plan'), '需要开放的计划')
   assert.equal(task.body.match(/归属计划[：:]\s*#(\d+)/)?.[1], String(plan.number))
@@ -44,20 +46,34 @@ export function checkTask(task, plan, role, login) {
   if (task.assignees?.length) assert(task.assignees.some(a => a.login.toLowerCase() === login.toLowerCase()), '任务已分给其他账号')
 }
 
-export function ueRole(team, key, login) {
-  const rows = team.split(/^[ \t]*- key:[ \t]*/m).slice(1)
-  const entries = rows.filter(block => block.split('\n')[0].trim() === key)
-  assert.equal(entries.length, 1, 'UE 岗位缺失或重复')
-  const row = entries[0]
-  const dir = row.match(/^\s*deliverable_dir:\s*(\S+)/m)?.[1]
+function roleRecord(row) {
+  const key = row.split('\n')[0].trim()
+  const dir = row.match(/^[ \t]*deliverable_dir:[ \t]*(\S+)/m)?.[1]
   const owner = row.match(/^[ \t]*github:[ \t]*(\S+)/m)?.[1]
   const name = row.match(/^[ \t]*name:[ \t]*(.+)$/m)?.[1].trim()
-  const order = row.match(/^\s*order:\s*(\d+)/m)?.[1]
-  const legacy = key === 'ue'
-  assert(name && (dir === 'app/ue/' || (legacy && !dir)), '未配置 UE 岗位')
-  assert((legacy && !owner) || owner?.toLowerCase() === login.toLowerCase(), '登记账号与 UE 岗位不符')
-  assert(order || legacy, '缺少岗位顺序')
-  return { name, order }
+  const order = row.match(/^[ \t]*order:[ \t]*(\d+)/m)?.[1]
+  return { key, name, order, owner, ue: dir === 'app/ue/' || (key === 'ue' && !dir) }
+}
+
+export function references(body) {
+  const text = String(body || '').replaceAll('\r', '')
+  const match = text.match(/^归属计划 #([1-9]\d*)\n关联任务 #([1-9]\d*)(?:\n|$)/)
+  assert(match && text.match(/(?:归属计划|关联任务)\s*#\d+/g)?.length === 2, 'PR 前两行须唯一指定归属计划和关联任务')
+  return { plan: Number(match[1]), task: Number(match[2]) }
+}
+
+// The task selects exactly one role. Ownership of another role never widens this task's scope.
+export function authorize(team, rules, login, files, task, plan, ue) {
+  const roles = team.split(/^[ \t]*- key:[ \t]*/m).slice(1).map(roleRecord)
+  const name = task.body?.match(/^\*\*角色\*\*[：:][ \t]*([^·\n]+)/m)?.[1].trim()
+  const matches = roles.filter(r => r.name === name)
+  assert(name && matches.length === 1, '任务岗位缺失或重复')
+  const role = matches[0]
+  assert(role.ue === ue && (role.order || role.key === 'ue'), '任务交付类型或顺序不匹配')
+  assert((role.key === 'ue' && !role.owner) || role.owner?.toLowerCase() === login.toLowerCase(), '账号与任务岗位不符')
+  checkTask(task, plan, role, login)
+  scope(rules, login, files, role.key)
+  return role.key
 }
 
 export function checkEntry(pr, files, record, mode, sha) {
@@ -81,22 +97,22 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   assert.equal(pr.head.repo.full_name, pr.base.repo.full_name)
   const head = pr.head.sha
   const files = git('diff', '--no-renames', '--name-only', '-z', pr.base.sha + '...' + head).split('\0').filter(Boolean)
-  const role = scope(readFileSync('settings/scopes.yml', 'utf8'), pr.user.login, files)
-  if (files.some(path => path.startsWith('app/ue/')) || pr.head.ref.startsWith('ue/task-')) {
-    assert(role, '缺少岗位映射')
-    const task = pr.head.ref.match(/^ue\/task-([1-9]\d*)$/)?.[1]
-    assert(task)
+  const {task, plan} = references(pr.body)
+  const ue = files.some(path => path === 'app/ue' || path.startsWith('app/ue/')) || pr.head.ref.startsWith('ue/task-')
+  if (ue) {
+    assert.equal(pr.head.ref, 'ue/task-' + task)
     const record = JSON.parse(git('show', head + ':app/ue/deliveries/' + task + '.yml'))
     const [mode, , sha] = git('ls-tree', head, '--', link).split(/\s+/)
     checkEntry(pr, files, record, mode, sha)
-    const issue = async n => {
-      const res = await fetch('https://api.github.com/repos/' + pr.base.repo.full_name + '/issues/' + n,
-        { headers: { authorization: 'Bearer ' + process.env.GH_TOKEN } })
-      assert(res.ok, '读取主仓 Issue 失败 ' + res.status)
-      return res.json()
-    }
-    checkTask(await issue(task), await issue(record.plan), ueRole(readFileSync('settings/team.yml', 'utf8'), role, pr.user.login), pr.user.login)
-    console.log('UE', record.phase, record.review, sha)
   }
-  console.log('scope ok', files.length)
+  const issue = async n => {
+    const res = await fetch('https://api.github.com/repos/' + pr.base.repo.full_name + '/issues/' + n,
+      { headers: { authorization: 'Bearer ' + process.env.GH_TOKEN } })
+    assert(res.ok, '读取主仓 Issue 失败 ' + res.status)
+    return res.json()
+  }
+  const [assignment, project] = await Promise.all([issue(task), issue(plan)])
+  const role = authorize(readFileSync('settings/team.yml', 'utf8'), readFileSync('settings/scopes.yml', 'utf8'),
+    pr.user.login, files, assignment, project, ue)
+  console.log('scope ok', role, files.length)
 }
