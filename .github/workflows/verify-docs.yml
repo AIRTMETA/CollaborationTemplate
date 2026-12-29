@@ -3,20 +3,8 @@ name: Documentation
 on:
   pull_request:
     branches: [main]
-    paths:
-      - '*.md'
-      - 'docs/**/*.md'
-      - '!docs/progress.md'
-      - '.github/scripts/verify-docs*.mjs'
-      - '.github/workflows/verify-docs.yml'
   push:
-    branches: [main]
-    paths:
-      - '*.md'
-      - 'docs/**/*.md'
-      - '!docs/progress.md'
-      - '.github/scripts/verify-docs*.mjs'
-      - '.github/workflows/verify-docs.yml'
+    branches: [main, 'workbench/**']
   merge_group:
   workflow_dispatch:
 
@@ -25,6 +13,7 @@ permissions:
 
 jobs:
   documentation:
+    if: github.event.deleted != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -1,7 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { scope, checkEntry, checkTask, authorize, references } from './scope-check.mjs'
+import { checkMaintenance, scope, checkEntry, checkTask, authorize, references } from './scope-check.mjs'
 const rules = 'roles:\n  web: app/**\n  ue: app/ue/project, app/ue/deliveries/**\nusers:\n  A: web\n  B: ue\ndeny: .github/**, .gitmodules'
+test('only a fresh admin maintenance branch at the current base may publish shared files', () => {
+  const event = { created: true, ref: 'refs/heads/workbench/' + 'a'.repeat(32) }
+  const paths = ['docs/hours-zh.md', 'docs/AGENTS.md', '.github/workflows/verify-docs.yml', 'settings/team.yml']
+  checkMaintenance(event, 'admin', 'base', ['base', 'release'], paths)
+  assert.throws(() => checkMaintenance(event, 'write', 'base', ['base'], paths))
+  assert.throws(() => checkMaintenance(event, 'admin', 'other', ['base'], paths))
+  assert.throws(() => checkMaintenance({ ...event, created: false }, 'admin', 'base', ['base'], paths))
+  for (const path of ['app/web/a', 'app/ue/deliveries/1.yml', '.github/workflows/new.yml', 'materials/file']) {
+    assert.throws(() => checkMaintenance(event, 'admin', 'base', ['base'], [...paths, path]))
+  }
+})
+
 test('role scopes and reserved paths', () => {
   assert.equal(scope(rules, 'A', ['app/中文.js']), 'web')
   assert.equal(scope(rules, 'b', ['app/ue/project']), 'ue')

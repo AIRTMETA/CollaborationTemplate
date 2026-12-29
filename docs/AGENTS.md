@@ -13,7 +13,7 @@ Keep shared instructions independent of local teams and machines. The [project e
 - Write English originals and sibling Chinese translations ending in `-zh.md`. Use lowercase hyphenated topic names. Keep conventional index and glossary names. Keep instructions in English only, without metadata or a language switch.
 - Start reader pages under this directory with exactly two double-quoted metadata fields, `description` followed by `kind`. Summarize the reader's task in the page language. Choose `index` for routing, `background` for context, `standard` for requirements or `guide` for procedures. Root reader pages omit metadata.
 - Follow the single top-level heading with a blank line and the language switch shown in the [map](README.md). Use relative links to real files. Link to the matching language and keep paths, commands, literal fields and code samples identical across translations.
-- Keep [UE delivery](ue.md) usable when only that pair and the delivery tools are upgraded. Avoid dependencies on pages that older forks do not have.
+- Keep [UE delivery](ue.md) usable with the shared guides and tools. Avoid dependencies on pages that older forks do not have.
 
 ## Checks
 

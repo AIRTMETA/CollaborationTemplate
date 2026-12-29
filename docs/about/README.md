@@ -25,6 +25,6 @@ Start with product, design, frontend and backend roles as needed. One member can
 
 ## Upgrade a project
 
-An upstream change does not update an existing project by itself. Review the proposed changes against the recorded baseline. The workbench syncs selected collaboration tools and the UE guide. It preserves independent project edits and stops on conflicting changes. Do not replace a customized project tree with a fresh template checkout.
+An upstream change does not update an existing project by itself. Review the proposed changes against the recorded baseline. The workbench syncs shared bilingual guides, the glossary, contributor instructions, delivery tools and documentation checks. The homepage and `docs/project/` belong to the project. It preserves independent project edits and stops on conflicting changes. Do not replace a customized project tree with a fresh template checkout.
 
 An engineering template upgrade goes through the project’s engineering repository. Review the engineering changes there and keep the project repository linked to its own engineering repository.

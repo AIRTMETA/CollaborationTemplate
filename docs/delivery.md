@@ -41,4 +41,6 @@ For an ordinary task, target `main` in the project repository. For plan 12 and t
 关联任务 #34
 ```
 
+Every pull request into a new project’s protected `main` must pass `documentation` and `scope`. This includes code-only changes. A successful documentation check does not grant permission to change files outside the task.
+
 If `scope` fails, check the two references, the assigned account, role order and every changed path. Move unrelated changes to their own task. Push corrections to the original branch. A passing check confirms submission eligibility. The reviewer still assesses the deliverable against the plan.

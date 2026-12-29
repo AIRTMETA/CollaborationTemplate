@@ -3,12 +3,16 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: ['workbench/**']
   workflow_dispatch:
 permissions:
   contents: read
   issues: read
 jobs:
   scope:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'scope-tests' || 'scope' }}
+    if: github.event.deleted != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -18,7 +22,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: node --test .github/scripts/scope.test.mjs
-      - if: github.event_name == 'pull_request'
+      - if: github.event_name != 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/scope-check.mjs

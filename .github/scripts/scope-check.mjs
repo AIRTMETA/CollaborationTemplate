@@ -91,8 +91,44 @@ export function checkEntry(pr, files, record, mode, sha) {
   assert.equal(pr.body.split('\n')[1].trim(), '关联任务 #' + n)
 }
 
+// Maintenance commits are checked before a fast-forward. They cannot carry role deliverables.
+const maintenanceFiles = new Set([
+  'settings/team.yml', 'settings/scopes.yml', 'settings/collaboration.json', 'settings/ue.json',
+  '.gitmodules', link, 'docs/progress.md', 'docs/events.ndjson',
+  'AGENTS.md', 'docs/AGENTS.md', 'README.md', 'README-zh.md',
+  ...['GLOSSARY', 'docs/README', 'docs/about/README', 'docs/delivery', 'docs/hours', 'docs/ue', 'docs/project/README']
+    .flatMap(page => [page + '.md', page + '-zh.md']),
+  ...['scope-check', 'scope.test', 'ue-submit', 'verify-docs', 'verify-docs.test'].map(name => '.github/scripts/' + name + '.mjs'),
+  '.github/workflows/scope.yml', '.github/workflows/verify-docs.yml',
+])
+
+export function checkMaintenance(event, permission, base, parents, files) {
+  assert.equal(permission, 'admin', 'Maintenance requires a repository administrator')
+  assert(event.created && /^refs\/heads\/workbench\/[a-f0-9]{32}$/.test(event.ref), 'Expected a fresh maintenance branch')
+  assert(parents.length >= 1 && parents.length <= 2 && parents[0] === base, 'Project main changed')
+  assert(files.length && files.every(file => maintenanceFiles.has(file)), 'Unsupported maintenance change')
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const pr = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH)).pull_request
+  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH))
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trimEnd()
+  if (process.env.GITHUB_EVENT_NAME === 'push') {
+    const api = async path => {
+      const response = await fetch('https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY + path,
+        { headers: { authorization: 'Bearer ' + process.env.GH_TOKEN } })
+      assert(response.ok, 'Cannot verify maintenance identity or base ' + response.status)
+      return response.json()
+    }
+    const { permission } = await api('/collaborators/' + encodeURIComponent(process.env.GITHUB_ACTOR) + '/permission')
+    const base = (await api('/git/ref/heads/main')).object.sha
+    const parents = git('show', '-s', '--format=%P', 'HEAD').split(' ')
+    checkMaintenance(event, permission, base, parents,
+      git('diff', '--no-renames', '--name-only', '-z', parents[0], 'HEAD').split('\0').filter(Boolean))
+    console.log('Maintenance scope passed')
+  } else await checkPull(event.pull_request)
+}
+
+async function checkPull(pr) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
   assert.equal(pr.head.repo.full_name, pr.base.repo.full_name)
   const head = pr.head.sha
