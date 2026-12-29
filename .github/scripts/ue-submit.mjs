@@ -27,11 +27,11 @@ assert.equal(engine('status', '--porcelain'), '', '请先提交 UE 工作区的�
 const source = engine('rev-parse', 'HEAD')
 const base = api(main + 'commits/main')
 const text = path => Buffer.from(api(main + 'contents/' + path + '?ref=' + base.sha).content, 'base64').toString()
-assert.equal(scope(text('settings/scopes.yml'), login, [file, link]), 'ue')
+const key = scope(text('settings/scopes.yml'), login, [file, link])
 const issue = api(main + 'issues/' + task)
 const plan = Number(issue.body?.match(/归属计划[：:]\s*#(\d+)/)?.[1])
 assert(Number.isSafeInteger(plan) && plan > 0)
-checkTask(issue, api(main + 'issues/' + plan), ueRole(text('settings/team.yml')), login)
+checkTask(issue, api(main + 'issues/' + plan), ueRole(text('settings/team.yml'), key, login), login)
 
 function existing(repo) {
   const prs = api('repos/' + repo + '/pulls?state=all&base=main&head=' + repo.split('/')[0] + ':' + encodeURIComponent(branch))
