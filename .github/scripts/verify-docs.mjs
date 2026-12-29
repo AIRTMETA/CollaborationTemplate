@@ -1,0 +1,102 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { posix as path } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+// Explicit ownership keeps project notes, delivery artifacts and generated records out of CI.
+const originals = [
+  'README.md', 'GLOSSARY.md', 'docs/README.md', 'docs/about/README.md',
+  'docs/project/README.md', 'docs/delivery.md', 'docs/ue.md', 'docs/hours.md',
+]
+const english = file => file.replace(/-zh\.md$/, '.md')
+const chinese = file => file.replace(/\.md$/, '-zh.md')
+const pages = originals.flatMap(file => [file, chinese(file)])
+const instructions = ['AGENTS.md', 'docs/AGENTS.md']
+const front = /^---\ndescription: ("(?:[^"\\\n]|\\.)+")\nkind: "(index|background|standard|guide)"\n---\n\n/
+const slug = heading => heading.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replaceAll(' ', '-')
+
+export function verify(read, exists, project = false) {
+  const errors = [], records = new Map()
+  const report = (file, problem) => errors.push(file + ' — ' + problem)
+  const governed = pages.filter(f => !project || !f.startsWith('docs/project/'))
+  for (const file of [...governed, ...instructions]) {
+    const raw = read(file)
+    if (raw === undefined) { report(file, 'missing file'); continue }
+    const agent = instructions.includes(file)
+    const source = raw.replaceAll('\r\n', '\n')
+    const meta = source.match(front)
+    if (!agent && file.startsWith('docs/')) {
+      let summary
+      try { if (meta) summary = JSON.parse(meta[1]) } catch { /* invalid quoted scalar */ }
+      if (!summary?.trim()) report(file, 'invalid description or kind')
+      else if (file.endsWith('-zh.md') !== /\p{Script=Han}/u.test(summary)) report(file, 'description language')
+    } else if (source.startsWith('---')) report(file, 'unexpected metadata')
+    const body = source.slice(meta?.[0].length ?? 0)
+    const fence = /^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm
+    const blocks = body.match(fence) ?? []
+    const prose = body.replace(fence, '')
+    if (/^```/m.test(prose)) report(file, 'unclosed code block')
+    const headings = [...prose.matchAll(/^(#{1,6}) +(.+)$/gm)]
+    const levels = headings.map(m => m[1].length)
+    if (!/^# \S/.test(body) || levels.filter(n => n === 1).length !== 1) report(file, 'expected a single initial H1')
+    if (levels.some((n, i) => i && n > levels[i-1] + 1)) report(file, 'skipped heading level')
+    if (!agent) {
+      const en = path.basename(english(file))
+      const switchLine = '[English](' + en + ') | [中文](' + chinese(en) + ')'
+      if (body.split('\n')[1] !== '' || body.split('\n')[2] !== switchLine) report(file, 'invalid language switch')
+    }
+    const literals = [...prose.matchAll(/`([^`\n]+)`/g)].map(m => m[1]).sort()
+    const links = []
+    for (const match of prose.replace(/`[^`\n]+`/g, '').matchAll(/\[[^\]\n]*\]\(([^)\n]*)\)/g)) {
+      if (/^https?:\/\//.test(match[1])) continue
+      let url
+      try { url = decodeURIComponent(match[1]) } catch { report(file, 'invalid link ' + match[1]); continue }
+      const [part, fragment] = url.split('#')
+      const target = part ? path.join(path.dirname(file), part) : file
+      if (!url || /^([a-z]+:|\/)/i.test(part) || part.includes('\\') || target.startsWith('../') || !exists(target)) {
+        report(file, 'broken local link ' + url)
+        continue
+      }
+      if (!agent && pages.includes(target) && english(target) !== english(file) &&
+          target.endsWith('-zh.md') !== file.endsWith('-zh.md')) report(file, 'wrong language link ' + url)
+      links.push({ target, fragment })
+    }
+    const destinations = links.map(link => english(link.target)).sort()
+    records.set(file, { levels, destinations, kind: meta?.[2], literals, blocks, links, anchors: headings.map(m => slug(m[2])) })
+  }
+
+  for (const [file, page] of records) {
+    for (const { target, fragment } of page.links) {
+      if (fragment && records.has(target) && !records.get(target).anchors.includes(fragment))
+        report(file, 'missing heading ' + target + '#' + fragment)
+    }
+  }
+  for (const file of originals) {
+    const en = records.get(file), zh = records.get(chinese(file))
+    if (!en || !zh) continue
+    for (const key of ['levels', 'kind', 'literals', 'blocks', 'destinations']) {
+      if (JSON.stringify(en[key]) !== JSON.stringify(zh[key])) report(file, 'translation mismatch in ' + key)
+    }
+  }
+  for (const suffix of ['.md', '-zh.md']) {
+    const start = 'docs/README' + suffix
+    const reached = new Set([start])
+    for (const file of reached) {
+      for (const { target } of records.get(file)?.links ?? []) {
+        if (governed.includes(target) && target.endsWith('-zh.md') === start.endsWith('-zh.md')) reached.add(target)
+      }
+    }
+    for (const file of governed) {
+      if (file.startsWith('docs/') && file.endsWith('-zh.md') === start.endsWith('-zh.md') && !reached.has(file))
+        report(file, 'unreachable from ' + start)
+    }
+  }
+  return errors
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const errors = verify(file => existsSync(file) ? readFileSync(file, 'utf8') : undefined, existsSync, existsSync('settings/collaboration.json'))
+  if (errors.length) {
+    console.error(errors.join('\n'))
+    process.exitCode = 1
+  } else console.log('Documentation checks passed')
+}

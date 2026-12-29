@@ -1,0 +1,35 @@
+name: Documentation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '*.md'
+      - 'docs/**/*.md'
+      - '!docs/progress.md'
+      - '.github/scripts/verify-docs*.mjs'
+      - '.github/workflows/verify-docs.yml'
+  push:
+    branches: [main]
+    paths:
+      - '*.md'
+      - 'docs/**/*.md'
+      - '!docs/progress.md'
+      - '.github/scripts/verify-docs*.mjs'
+      - '.github/workflows/verify-docs.yml'
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: node .github/scripts/verify-docs.mjs
+      - run: node --test .github/scripts/verify-docs.test.mjs

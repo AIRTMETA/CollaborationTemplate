@@ -1,47 +1,44 @@
-# UE 岗位交付
+---
+description: "Check out the shared engineering repository, submit a task once and follow its registration during concurrent work."
+kind: "guide"
+---
 
-## 工程准备
+# UE delivery
 
-项目管理员启用 UE 后，`app/ue/project` 指向本项目的独立工程。普通成员按需检出，默认克隆主仓不会下载 UE 工程。Git LFS 和插件私有仓权限需要在首次取源码前就绪。
+[English](ue.md) | [中文](ue-zh.md)
+
+UE programmers and scene artists share one private engineering repository. Each role has a separate task in the project repository, even when one person fills both roles. Each task produces one engineering review and one registration. Only the first project pull request counts toward response time.
+
+## Check out the project version
+
+Run these commands at the root of the project repository with a clean working tree. You need Git LFS, GitHub CLI and access to the engineering repository and any private nested dependencies. For task 34, start a new local branch from the recorded revision.
 
 ```powershell
-git lfs install
+gh auth status
+git lfs install --local
 git submodule update --init --recursive -- app/ue/project
 git -C app/ue/project lfs pull
-git -C app/ue/project switch -c work/my-feature
+git -C app/ue/project switch -c work/task-34
 ```
 
-## 发起交付
+The submodule points to the project’s own engineering repository. A new member uses this version even if the upstream template has advanced. Commit the engineering changes inside the submodule. Leave the submodule working tree clean.
 
-在工程内完成本地提交后，回到项目主仓根目录，使用自己的 GitHub CLI 登录和 Git 凭据。以下示例的 15 是主仓任务 Issue 号。
+## Submit one task
+
+From the project root, run the [submission tool](../.github/scripts/ue-submit.mjs) with the **project task number**, not the engineering pull request number. Use the GitHub login assigned to that role in [the roster](../settings/team.yml).
 
 ```powershell
-node .github/scripts/ue-submit.mjs 15
+node .github/scripts/ue-submit.mjs 34
 ```
 
-工具校验岗位和任务，推送工程 HEAD，创建或更新工程评审 PR 和主仓登记 PR。返工再次运行同一命令。不支持强推改写已提交历史。遇到中断可原样重试。工作台只用主仓 PR 首次创建时间记录一次交付。
+The tool pushes the engineering commit and opens or updates both pull requests on `ue/task-34`. It prints their URLs. If interrupted before either pull request has closed, retry the same command. For rework, add a commit and run it again. Do not force-push or open a duplicate registration.
 
-工程评审人批准当前提交并将工程 PR 合并到 main。工作台自动核对非作者批准、工程检查、任务归属及主仓最新权限，更新登记分支并等待 GitHub Actions 的 scope 通过，然后自动合并对应的主仓登记 PR。业务验收、任务关闭仍由项目原流程负责。请勿手动合并候选版本。
+## Follow the two pull requests
 
-多个 UE 岗位可以同时提交。即使另一任务已经推进了子模块指针，工作台也会从当前主分支重建登记，只更新该任务的登记文件和子模块指针，保留已纳入的较新版本。若 GitHub 因指针冲突没有启动检查，工作台会先修复登记，再等待新提交的检查结果。工程历史分叉、已失败的检查、无效审批和任务权限错误会阻止自动合并。
+1. **Engineering review.** A reviewer other than the author approves the current revision and merges it into engineering `main`. Resolve conflicting source or scene changes in that repository.
+2. **Project registration.** The workbench verifies the task, approval and engineering checks. It updates `app/ue/deliveries/34.yml` and the submodule pointer, waits for the new `scope` check and automatically merges the registration. Never merge a candidate manually.
+3. **Parallel submissions.** If another task advances the pointer, the workbench rebuilds the registration on the latest project branch tip. It keeps the newer revision containing both changes and checks the new commit again. Project acceptance remains separate.
 
-`app/ue/deliveries/<任务号>.yml` 留存本任务的评审和版本信息。检出整套项目时始终以主仓的子模块指针为准。上游升级从工程仓单独评审，禁止把模板地址用作项目子模块。
+## If registration stops
 
-## 多个 UE 岗位
-
-同一项目的 UE 程序、场景美术等岗位共用工程和子模块。同一成员可以兼任多个岗位。每岗保留独立的岗位名、顺序和主仓任务号。先确认账号能读取工程和嵌套插件，按任务使用独立工作分支，再按上面的命令分别交付。后加入的成员检出项目当前指针，无需再从模板生成工程。
-
-每个任务分别评审并登记，返工复用同一任务号。多人并行时，工程合并前先处理蓝图、场景或代码冲突。其他任务已登记更新版本时，工作台保留包含双方成果的版本并重新检查。
-
-## 兼岗提交
-
-同一账号可兼任产品、设计、前端、后端和多个 UE 岗位。不同任务各用独立分支和 PR。工作台按任务选择唯一岗位，其他岗位的目录权限不会叠加。前端任务不可同时修改后端。UE 岗分别运行提交命令，自动生成对应任务的登记，工程 PR 仍由非作者批准当前版本。
-
-普通交付在主仓 PR 正文的前两行填写实际计划和任务编号。
-
-```text
-归属计划 #1
-关联任务 #2
-```
-
-任务的岗位名、顺序和负责人应与项目团队一致。返工更新原 PR。
+Check both pull requests, the current approved commit and the latest checks. A pointer conflict can prevent GitHub from starting checks. The workbench can rebuild that registration before checking the new commit. A failed check, a closed task, invalid permissions or divergent engineering history needs attention. Correct the cause and let the workbench retry. Do not edit the registration by hand.
