@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "reviewAudience": "manager-and-downstream",
+  "ordinaryApproval": "notice",
+  "handoff": "merged",
+  "dependencies": "explicit-or-order",
+  "onChange": "merge-after-change",
+  "integrationEvidence": "required",
+  "completion": "manager",
+  "ueReview": "non-author",
+  "results": "all-nonvoid"
+}

@@ -49,3 +49,12 @@ test('project-local prose and generated records do not require translation', () 
   assert.deepEqual(check(edits, true), [])
   assert.match(check(edits).join('\n'), /invalid description/)
 })
+
+test('workflow data is closed to unknown actions and cannot disable independent UE review', () => {
+  const file = 'settings/workflow.json'
+  const cfg = JSON.parse(read(file))
+  assert.deepEqual(check({[file]:JSON.stringify({...cfg,ordinaryApproval:'independent-review'})}), [])
+  for (const change of [{execute:'noop'}, {ueReview:'off'}, {completion:'automatic'}, {version:2}]) {
+    assert(check({[file]:JSON.stringify({...cfg,...change})}).some(error => error.includes(file)))
+  }
+})

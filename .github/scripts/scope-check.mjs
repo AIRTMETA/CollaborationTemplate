@@ -76,24 +76,33 @@ export function authorize(team, rules, login, files, task, plan, ue) {
   return role.key
 }
 
+export function registrationPath(branch, task) {
+  const name = branch.match(/^ue\/task-([1-9]\d*)(?:-[a-f0-9]{12})?$/)
+  assert(name && String(task) === name[1], 'UE 分支与任务不匹配')
+  return 'app/ue/deliveries/' + branch.slice('ue/task-'.length) + '.yml'
+}
+
 export function checkEntry(pr, files, record, mode, sha) {
-  const n = pr.head.ref.match(/^ue\/task-([1-9]\d*)$/)?.[1]
-  assert(n && String(record.task) === n && Number.isSafeInteger(record.plan) && record.plan > 0)
+  const n = String(record.task)
+  assert(Number.isSafeInteger(record.task) && record.task > 0 && Number.isSafeInteger(record.plan) && record.plan > 0)
   assert.equal(record.repository, pr.base.repo.full_name + '-ue')
   assert(Number.isSafeInteger(record.review) && record.review > 0)
-  const path = 'app/ue/deliveries/' + n + '.yml'
+  const path = registrationPath(pr.head.ref, record.task)
   assert(files.includes(path) && files.every(f => f === path || f === link))
   assert.equal(mode, '160000')
   assert(/^[a-f0-9]{40}$/.test(record.source))
   assert(['candidate', 'registered'].includes(record.phase))
   assert.equal(sha, record.phase === 'candidate' ? record.source : record.pin)
+  if (pr.head.ref !== 'ue/task-' + n) {
+    assert.equal(pr.body.replaceAll('\r', '').split('\n')[3], '工程评审 https://github.com/' + record.repository + '/pull/' + record.review)
+  }
   assert.equal(pr.body.split('\n')[0].trim(), '归属计划 #' + record.plan)
   assert.equal(pr.body.split('\n')[1].trim(), '关联任务 #' + n)
 }
 
 // Maintenance commits are checked before a fast-forward. They cannot carry role deliverables.
 const maintenanceFiles = new Set([
-  'settings/team.yml', 'settings/scopes.yml', 'settings/collaboration.json', 'settings/ue.json',
+  'settings/team.yml', 'settings/scopes.yml', 'settings/collaboration.json', 'settings/workflow.json', 'settings/ue.json',
   '.gitmodules', link, 'docs/progress.md', 'docs/events.ndjson',
   'AGENTS.md', 'docs/AGENTS.md', 'README.md', 'README-zh.md',
   ...['GLOSSARY', 'docs/README', 'docs/about/README', 'docs/delivery', 'docs/hours', 'docs/ue', 'docs/project/README']
@@ -136,8 +145,9 @@ async function checkPull(pr) {
   const {task, plan} = references(pr.body)
   const ue = files.some(path => path === 'app/ue' || path.startsWith('app/ue/')) || pr.head.ref.startsWith('ue/task-')
   if (ue) {
-    assert.equal(pr.head.ref, 'ue/task-' + task)
-    const record = JSON.parse(git('show', head + ':app/ue/deliveries/' + task + '.yml'))
+    const path = registrationPath(pr.head.ref, task)
+    assert(!git('ls-tree', pr.base.sha, '--', path).trim(), '禁止覆盖已有登记')
+    const record = JSON.parse(git('show', head + ':' + path))
     const [mode, , sha] = git('ls-tree', head, '--', link).split(/\s+/)
     checkEntry(pr, files, record, mode, sha)
   }

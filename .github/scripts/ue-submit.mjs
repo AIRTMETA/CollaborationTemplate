@@ -1,9 +1,9 @@
 // Run from the project root. No checkout of the main PR branch or local credential copy.
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-import { authorize } from './scope-check.mjs'
+import { authorize, registrationPath } from './scope-check.mjs'
 
-const run = (cmd, args, input) => execFileSync(cmd, args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'inherit'] }).trim()
+const run = (cmd, args, input) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 32 << 20, input, stdio: ['pipe', 'pipe', 'inherit'] }).trim()
 const git = (...args) => run('git', args)
 const api = (path, body, method = 'POST') => JSON.parse(run('gh', ['api', path, ...(body ? ['-X', method, '--input', '-'] : [])], body && JSON.stringify(body)))
 const remote = url => {
@@ -17,8 +17,6 @@ const project = api('repos/' + remote(git('remote', 'get-url', 'origin'))).full_
 const ue = project + '-ue'
 const main = 'repos/' + project + '/'
 const login = api('user').login
-const branch = 'ue/task-' + task
-const file = 'app/ue/deliveries/' + task + '.yml'
 const link = 'app/ue/project'
 const engine = (...args) => git('-C', link, ...args)
 assert.equal(engine('rev-parse', '--show-prefix'), '', '请先初始化子模块')
@@ -30,21 +28,57 @@ const text = path => Buffer.from(api(main + 'contents/' + path + '?ref=' + base.
 const issue = api(main + 'issues/' + task)
 const plan = Number(issue.body?.match(/归属计划[：:]\s*#(\d+)/)?.[1])
 assert(Number.isSafeInteger(plan) && plan > 0)
+// Remember the pair per work branch, including retries after a partial push.
+const slot = 'branch.' + engine('symbolic-ref', '--short', 'HEAD') + '.dsh-task-' + task
+const remembered = engine('config', '--local', '--get', '--default', '', slot)
+const root = 'ue/task-' + task
+const existing = repo => JSON.parse(run('gh', ['api', '--paginate', '--slurp',
+  'repos/' + repo + '/pulls?state=all&base=main&per_page=100'])).flat()
+  .filter(p => p.head.repo?.full_name === repo && (p.head.ref === root || p.head.ref.startsWith(root + '-')))
+const reviews = existing(ue)
+const deliveries = existing(project)
+const same = reviews.find(p => p.head.sha === source)
+const previous = reviews.find(p => p.head.ref === remembered)
+const reusable = previous?.state === 'open' && !deliveries.some(p => p.head.ref === remembered && p.state !== 'open')
+const branch = same?.head.ref ?? (reusable ? remembered :
+  reviews.length || deliveries.length ? root + '-' + source.slice(0, 12) : root)
+const file = registrationPath(branch, task)
 authorize(text('settings/team.yml'), text('settings/scopes.yml'), login, [file, link], issue, api(main + 'issues/' + plan), true)
-
-function existing(repo) {
-  const prs = api('repos/' + repo + '/pulls?state=all&base=main&head=' + repo.split('/')[0] + ':' + encodeURIComponent(branch))
-  assert(prs.length <= 1 && (!prs.length || prs[0].state === 'open' && prs[0].user.login === login),
-    '已有关闭、合并或他人创建的 PR，请先核查，禁止重复登记')
-  return prs[0]
+function find(list) {
+  const found = list.filter(p => p.head.ref === branch)
+  assert(found.length <= 1 && (!found.length || found[0].user.login === login), '请核对分支和提交者')
+  return found[0]
 }
 function open(repo, body) {
   return api('repos/' + repo + '/pulls', { title: 'UE · ' + issue.title, body, head: branch, base: 'main' })
 }
-const delivery = existing(project)
-let review = existing(ue)
-engine('push', 'origin', 'HEAD:refs/heads/' + branch)
+const delivery = find(deliveries)
+let review = find(reviews)
+assert(!delivery || review, '缺少配对工程 PR')
+assert(!delivery || delivery.body.replaceAll('\r', '').startsWith(
+  '归属计划 #' + plan + '\n关联任务 #' + task + '\n\n工程评审 ' + review.html_url), '主仓登记关联不符')
+if (delivery && review.head.sha === source) {
+  const current = JSON.parse(Buffer.from(api(main + 'contents/' + file + '?ref=' + delivery.head.sha).content, 'base64'))
+  if (current.source === source && current.review === review.number && (delivery.state === 'open' || delivery.merged_at)) {
+    console.log(review.html_url, delivery.html_url)
+    process.exit(0)
+  }
+}
+assert(!delivery || delivery.state === 'open', '原登记已关闭，请使用新提交')
+assert(!review || review.state === 'open' || (review.merged_at && review.head.sha === source), '工程已关闭，请核对新提交')
+if (!review) {
+  const upstream = api('repos/' + ue + '/commits/main').sha
+  engine('fetch', '--no-tags', 'origin', 'main')
+  engine('merge-base', '--is-ancestor', upstream, source)
+  assert.notEqual(upstream, source, '请先提交本次改动')
+}
+engine('config', '--local', slot, branch)
+if (review?.head.sha !== source) engine('push', 'origin', 'HEAD:refs/heads/' + branch)
 review ??= open(ue, '主仓任务 ' + issue.html_url)
+if (review.merged_at && delivery) {
+  console.log(review.html_url, delivery.html_url)
+  process.exit(0)
+}
 console.log(review.html_url)
 const record = { task, plan, repository: ue, review: review.number, source, phase: 'candidate' }
 const ref = 'heads/' + branch

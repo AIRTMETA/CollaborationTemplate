@@ -77,3 +77,17 @@ test('one author can submit four tasks, never a union of permissions', () => {
   assert.deepEqual(references('归属计划 #1\r\n关联任务 #42'), {plan:1,task:42})
   for (const bad of ['', '归属计划 #1','归属计划 #1\n关联任务 #2\n关联任务 #3']) assert.throws(() => references(bad))
 })
+
+test('separate registrations for one task cannot replace a previous file or use another review', () => {
+  const file = 'app/ue/deliveries/34-abcdef012345.yml'
+  const pr = { head: { ref: 'ue/task-34-abcdef012345' }, base: { repo: { full_name: 'org/p' } },
+    body: '归属计划 #1\n关联任务 #34\n\n工程评审 https://github.com/org/p-ue/pull/8' }
+  const r = { task: 34, plan: 1, source: 'a'.repeat(40), phase: 'candidate', repository: 'org/p-ue', review: 8 }
+  const check = (paths, record = r) => checkEntry(pr, paths, record, '160000', r.source)
+  check([file, 'app/ue/project'])
+  assert.throws(() => check([file, 'app/ue/deliveries/34.yml']))
+  assert.throws(() => check([file], { ...r, review: 7 }))
+  assert.throws(() => check([file], { ...r, task: 35 }))
+  pr.head.ref += '/bad'
+  assert.throws(() => check([file]))
+})
