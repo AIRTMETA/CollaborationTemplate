@@ -58,3 +58,12 @@ test('workflow data is closed to unknown actions and cannot disable independent 
     assert(check({[file]:JSON.stringify({...cfg,...change})}).some(error => error.includes(file)))
   }
 })
+
+test('automatic and manual evidence collection both keep the verification gate', () => {
+  const file = 'settings/workflow.json'
+  const policy = JSON.parse(read(file))
+  for (const mode of ['auto','required','disabled']) {
+    const errors = check({[file]:JSON.stringify({...policy, integrationEvidence:mode})}, existsSync('settings/collaboration.json'))
+    assert.equal(errors.some(value => value.includes('unsupported workflow rule')), mode === 'disabled')
+  }
+})

@@ -66,14 +66,23 @@ Administrators edit [the upstream rules](../settings/workflow.json). Connected w
 | `handoff` | `merged` starts after merge. `submitted` permits an ordinary start at review. UE always waits for registration merge |
 | `dependencies` | `explicit-or-order` falls back to role order. `explicit` follows declared dependencies only |
 | `onChange` | `merge-after-change` needs a later merge. `new-pr-after-change` needs a newly opened and merged pull request |
+| `integrationEvidence` | `auto` collects revisions and records. In `required` mode the manager includes both with the first command. |
 
-Send these commands separately in the original Feishu thread. Replace numbers and reasons. Task owners can raise objections. The manager handles other decisions. Revise the plan and affected tasks, and test integrated versions again. Close a pull request before voiding it. Include real revisions and evidence. Wait for the closing request before confirming.
+## Verify and close a plan
+
+With the default `auto` setting, the workbench posts the project revision, the mounted UE revision when present, pull requests by task and test records in the original thread after all active deliveries merge. Check that the evidence covers the current build. The workbench collects existing material. It cannot run the tests or decide whether they pass.
+
+1. The tester submits a Markdown file through a task pull request for the plan. Use `design/`, `app/`, `docs/` or `materials/`. Under `## 实测记录` or `## Integration test results`, describe the actions, observed results and pass or failure. Relative links can point to recordings or logs in the same repository. If a record is missing, supply it through the original task and merge it.
+2. After reviewing the checklist and verifying the results, the manager replies with only `联验通过 #12` in that thread. Replace 12 with the plan number. The manager need not copy a SHA or link.
+3. Wait for the closing request, then send `确认结项 #12` separately. If a revision, assignment, criterion or delivery changes, review the new checklist and verify again. Closed plans retain their original records.
+
+Send these commands separately in the original Feishu thread. Replace numbers and reasons. Task owners can raise objections. The manager handles other decisions. Revise the plan and affected tasks, and test integrated versions again. Close a pull request before voiding it. The examples below use the default mode.
 
 ```text
 变更任务 #12 #34 调整验收标准和原因
 异议 #12 #34 说明待核对的问题
 解除异议 #12 #34 说明核对结果
 作废 #12 #56 说明该 PR 作废原因
-联验通过 #12 合入版本与实测证据
+联验通过 #12
 确认结项 #12
 ```

@@ -24,7 +24,7 @@ export function verify(read, exists, project = false) {
       version: [1], reviewAudience: ['manager-and-downstream', 'manager-and-team'],
       ordinaryApproval: ['notice', 'independent-review'], handoff: ['merged', 'submitted'],
       dependencies: ['explicit-or-order', 'explicit'], onChange: ['merge-after-change', 'new-pr-after-change'],
-      integrationEvidence: ['required'], completion: ['manager'], ueReview: ['non-author'], results: ['all-nonvoid'],
+      integrationEvidence: ['required','auto'], completion: ['manager'], ueReview: ['non-author'], results: ['all-nonvoid'],
     }
     if (Object.keys(fields).length !== Object.keys(policy).length ||
         Object.entries(fields).some(([k, choices]) => !choices.includes(policy[k]))) report(rulesFile, 'unsupported workflow rule')

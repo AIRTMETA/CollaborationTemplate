@@ -5,7 +5,7 @@
   "handoff": "merged",
   "dependencies": "explicit-or-order",
   "onChange": "merge-after-change",
-  "integrationEvidence": "required",
+  "integrationEvidence": "auto",
   "completion": "manager",
   "ueReview": "non-author",
   "results": "all-nonvoid"
