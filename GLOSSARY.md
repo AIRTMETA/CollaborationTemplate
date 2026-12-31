@@ -51,3 +51,13 @@ _Avoid_ Second delivery
 Elapsed time from plan publication to the task’s first submission, including waiting.
 
 _Avoid_ Active labor time
+
+## Managing change
+
+**Workflow policy**
+
+The shared decisions governing planning, review, handoff, acceptance and how response time is measured across projects.
+
+**Tool release**
+
+A reviewed version of repository tools that project maintainers can adopt separately from changes to the workflow policy.

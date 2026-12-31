@@ -7,7 +7,9 @@ kind: "guide"
 
 [English](hours.md) | [中文](hours-zh.md)
 
-岗位明细保留从计划发布到主仓首次关联 PR 的自然经过时间。返工不重新起算。UE 工程评审和主仓登记合计一次提交。响应时长包含等待。
+[助手配置](../settings/assistant.json)中的 `hours.start` 可选需求提出 `requirement_start` 或计划发布 `plan_published`，`hours.end` 可选首次提交 `submitted` 或首次合并 `first_merge`。工作台根据原始记录重算在办和已结项计划的岗位及人员报表。缺失事件不补零。示例使用默认口径。
+
+默认情况下，岗位明细保留从计划发布到主仓首次关联 PR 的自然经过时间。返工不重新起算。UE 工程评审和主仓登记合计一次提交。响应时长包含等待。
 
 ## 一人兼岗示例
 

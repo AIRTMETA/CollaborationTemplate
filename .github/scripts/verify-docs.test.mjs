@@ -67,3 +67,11 @@ test('automatic and manual evidence collection both keep the verification gate',
     assert.equal(errors.some(value => value.includes('unsupported workflow rule')), mode === 'disabled')
   }
 })
+
+test('assistant settings reject extra capabilities, invalid intervals and missing prompt files',()=>{
+  const path='settings/assistant.json'
+  const cfg=JSON.parse(read(path))
+  for(const edit of [{shell:true},{hours:{start:'now',end:'submitted'}},{messages:{...cfg.messages,ready:'{bad}'}}])
+    assert(check({[path]:JSON.stringify({...cfg,...edit})}).some(e=>e.includes(path)))
+  assert(check({'prompts/worker.md':undefined}).some(e=>e.includes('worker.md')))
+})

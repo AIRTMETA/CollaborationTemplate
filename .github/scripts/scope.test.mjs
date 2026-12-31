@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkMaintenance, scope, checkEntry, checkTask, authorize, references } from './scope-check.mjs'
+import { checkSync, checkMaintenance, scope, checkEntry, checkTask, authorize, references } from './scope-check.mjs'
 const rules = 'roles:\n  web: app/**\n  ue: app/ue/project, app/ue/deliveries/**\nusers:\n  A: web\n  B: ue\ndeny: .github/**, .gitmodules'
 test('only a fresh admin maintenance branch at the current base may publish shared files', () => {
   const event = { created: true, ref: 'refs/heads/workbench/' + 'a'.repeat(32) }
@@ -90,4 +90,15 @@ test('separate registrations for one task cannot replace a previous file or use 
   assert.throws(() => check([file], { ...r, task: 35 }))
   pr.head.ref += '/bad'
   assert.throws(() => check([file]))
+})
+
+test('template sync accepts only an intact administrator merge of shared files',()=>{
+  const upstream='a'.repeat(40)
+  const input={permission:'admin',ref:'template-sync/'+upstream,parents:['base',upstream],base:'base',
+    upstream,files:['.github/scripts/scope-check.mjs'],modes:['100644'],clean:true}
+  checkSync(input)
+  for(const change of [{permission:'write'},{parents:['base']},{ref:'template-sync/other'},{modes:['120000']},{clean:false}])
+    assert.throws(()=>checkSync({...input,...change}))
+  for(const path of ['app/web/a','settings/team.yml','settings/scopes.yml','settings/ue.json','.gitmodules','docs/project/README.md','docs/events.ndjson'])
+    assert.throws(()=>checkSync({...input,files:[path]}))
 })

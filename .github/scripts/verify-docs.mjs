@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 // Explicit ownership keeps project notes, delivery artifacts and generated records out of CI.
 const originals = [
   'README.md', 'GLOSSARY.md', 'docs/README.md', 'docs/about/README.md',
-  'docs/project/README.md', 'docs/delivery.md', 'docs/ue.md', 'docs/hours.md',
+  'docs/project/README.md', 'docs/delivery.md', 'docs/ue.md', 'docs/hours.md', 'docs/adr/0001-workflow-releases.md',
 ]
 const english = file => file.replace(/-zh\.md$/, '.md')
 const chinese = file => file.replace(/\.md$/, '-zh.md')
@@ -29,6 +29,57 @@ export function verify(read, exists, project = false) {
     if (Object.keys(fields).length !== Object.keys(policy).length ||
         Object.entries(fields).some(([k, choices]) => !choices.includes(policy[k]))) report(rulesFile, 'unsupported workflow rule')
   } catch { report(rulesFile, 'missing or invalid workflow rules') }
+  const assistant = 'settings/assistant.json'
+  try {
+    const cfg = JSON.parse(read(assistant))
+    const fields = {
+      "newTopic": "",
+      "review": "audience,count,impact,summary",
+      "blocked": "reason",
+      "ready": "",
+      "object": "plan,task",
+      "start": "",
+      "wait": "",
+      "landed": "pr,sha,summary",
+      "downstream": "roles",
+      "manager": "",
+      "remaining": "pulls",
+      "handoffEnd": "",
+      "pending": "",
+      "missingUE": "",
+      "missingRecord": "",
+      "verify": "plan",
+      "manual": "plan",
+      "verified": "",
+      "complete": "plan,plan",
+      "closed": "count",
+      "change": "",
+      "void": "",
+      "objection": "",
+      "resume": "",
+      "ueBlocked": "",
+      "ueRetry": ""
+    }
+    if (Object.keys(cfg).sort().join() !== 'hours,messages,version' || cfg.version !== 1 ||
+        Object.keys(cfg.hours).sort().join() !== 'end,start' || !['submitted','first_merge'].includes(cfg.hours.end) ||
+        !['requirement_start','plan_published'].includes(cfg.hours.start) ||
+        Object.keys(cfg.messages).length !== Object.keys(fields).length)
+      report(assistant, 'invalid assistant settings')
+    for (const [k, args] of Object.entries(fields)) {
+      const v=cfg.messages[k]
+      if (typeof v !== 'string' || !v.trim() || v.length>160 || /[{}\x00-\x1f<>@]|https?:/i.test(v.replace(/\{\w+\}/g,'')) ||
+          [...v.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort().join(',') !== args) report(assistant,'invalid message '+k)
+    }
+  } catch { report(assistant,'missing or invalid assistant policy') }
+  let size=0
+  for (const name of ['planning','orchestrator','worker','communication','delivery']) {
+    const file='prompts/'+name+'.md'
+    const value=exists(file) && read(file)?.replaceAll('\r\n','\n').trim()
+    if (!value || value.length>16000 || /[\x00-\x08\x0b-\x1f]|\$\{\{|<script\b|^#!|^\x60{3}(?:sh|bash|ps1|powershell|javascript|js|python)\b/im.test(value))
+      report(file,'missing or invalid instruction')
+    size+=value?.length||0
+  }
+  if(size>32000) report('prompts','too large')
   const governed = pages.filter(f => !project || !f.startsWith('docs/project/'))
   for (const file of [...governed, ...instructions]) {
     const raw = read(file)

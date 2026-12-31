@@ -17,6 +17,7 @@ kind: "index"
 | How do I assign work, submit a result or correct a scope failure? | [Task and delivery rules](delivery.md) |
 | How do I submit a UE change or diagnose a stalled registration? | [UE delivery](ue.md) |
 | Why do role and person totals differ? | [Response time](hours.md) |
+| Why are tools reviewed separately? | [Release decision](adr/0001-workflow-releases.md) |
 
 ## Live project records
 

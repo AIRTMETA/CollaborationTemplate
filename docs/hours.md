@@ -7,7 +7,9 @@ kind: "guide"
 
 [English](hours.md) | [中文](hours-zh.md)
 
-Role detail preserves the elapsed interval from plan publication to the first linked pull request in the project repository. Revisions do not restart the clock. UE engineering review and project registration count as a single submission. Waiting is included.
+The reporting policy in [assistant settings](../settings/assistant.json) selects `hours.start` (`requirement_start` or `plan_published`) and `hours.end` (`submitted` or `first_merge`). The workbench recalculates role and person reports for open and closed plans from original events. Missing events stay unknown. The example uses the default policy.
+
+By default, role detail preserves the elapsed interval from plan publication to the first linked pull request in the project repository. Revisions do not restart the clock. UE engineering review and project registration count as a single submission. Waiting is included.
 
 ## Example for one contributor
 

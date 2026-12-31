@@ -104,12 +104,26 @@ export function checkEntry(pr, files, record, mode, sha) {
 const maintenanceFiles = new Set([
   'settings/team.yml', 'settings/scopes.yml', 'settings/collaboration.json', 'settings/workflow.json', 'settings/ue.json',
   '.gitmodules', link, 'docs/progress.md', 'docs/events.ndjson',
+  'settings/assistant.json', ...['planning','worker','orchestrator','delivery','communication'].map(p => 'prompts/' + p + '.md'),
+  'docs/adr/0001-workflow-releases.md', 'docs/adr/0001-workflow-releases-zh.md',
   'AGENTS.md', 'docs/AGENTS.md', 'README.md', 'README-zh.md',
   ...['GLOSSARY', 'docs/README', 'docs/about/README', 'docs/delivery', 'docs/hours', 'docs/ue', 'docs/project/README']
     .flatMap(page => [page + '.md', page + '-zh.md']),
   ...['scope-check', 'scope.test', 'ue-submit', 'verify-docs', 'verify-docs.test'].map(name => '.github/scripts/' + name + '.mjs'),
   '.github/workflows/scope.yml', '.github/workflows/verify-docs.yml',
 ])
+
+// An upgrade is a verified merge of the official upstream, never a role submission.
+export function checkSync({permission, ref, parents, base, upstream, files, modes, clean}) {
+  assert.equal(permission, 'admin', 'An administrator must open template syncs')
+  assert.match(upstream, /^[0-9a-f]{40}$/)
+  assert.equal(ref, 'template-sync/' + upstream)
+  assert.deepEqual(parents, [base, upstream])
+  assert(clean, 'Unexpected merge tree')
+  assert(files.length && files.length === modes.length && modes.every(mode => mode === '100644'))
+  assert(files.every(path => maintenanceFiles.has(path) &&
+    /^(?:\.github\/|prompts\/|docs\/(?!project\/|progress\.md|events\.ndjson)|GLOSSARY|AGENTS\.md|settings\/(?:workflow|assistant)\.json)/.test(path)), 'Unsupported sync path')
+}
 
 export function checkMaintenance(event, permission, base, parents, files) {
   assert.equal(permission, 'admin', 'Maintenance requires a repository administrator')
@@ -142,6 +156,30 @@ async function checkPull(pr) {
   assert.equal(pr.head.repo.full_name, pr.base.repo.full_name)
   const head = pr.head.sha
   const files = git('diff', '--no-renames', '--name-only', '-z', pr.base.sha + '...' + head).split('\0').filter(Boolean)
+  if (pr.head.ref.startsWith('template-sync/')) {
+    const api = async path => {
+      const r = await fetch('https://api.github.com/repos/' + path,
+        { headers: { authorization: 'Bearer ' + process.env.GH_TOKEN } })
+      assert(r.ok, 'Cannot verify the sync origin')
+      return r.json()
+    }
+    const repo = pr.base.repo.full_name
+    const {permission} = await api(repo + '/collaborators/' + encodeURIComponent(pr.user.login) + '/permission')
+    const upstream = pr.head.ref.slice('template-sync/'.length)
+    assert.match(upstream, /^[a-f0-9]{40}$/)
+    const source = 'AIRTMETA/CollaborationTemplate'
+    const main = (await api(source + '/git/ref/heads/main')).object.sha
+    const parents = git('show','-s','--format=%P',head).trim().split(' ')
+    const base = parents[0]
+    assert.equal(parents[1],upstream)
+    git('merge-base','--is-ancestor',base,pr.base.sha)
+    if (main !== upstream) assert.equal((await api(source + '/compare/' + upstream + '...' + main + '?per_page=1')).status,'ahead')
+    const expected = git('merge-tree','--write-tree',base,upstream).trim().split('\n')[0]
+    const modes = files.map(path => git('ls-tree',head,'--',path).split(' ')[0])
+    checkSync({permission,ref:pr.head.ref,parents,base,upstream,files,modes,clean:expected === git('rev-parse',head+'^{tree}').trim()})
+    console.log('Verified upstream template sync')
+    return
+  }
   const {task, plan} = references(pr.body)
   const ue = files.some(path => path === 'app/ue' || path.startsWith('app/ue/')) || pr.head.ref.startsWith('ue/task-')
   if (ue) {

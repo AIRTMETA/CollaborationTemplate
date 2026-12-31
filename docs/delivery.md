@@ -86,3 +86,11 @@ Send these commands separately in the original Feishu thread. Replace numbers an
 联验通过 #12
 确认结项 #12
 ```
+
+## Maintaining the project assistant
+
+Edit the upstream `main` [workflow](../settings/workflow.json) and [notices and hours](../settings/assistant.json). The [router](../prompts/orchestrator.md), [worker](../prompts/worker.md), [planning](../prompts/planning.md), [communication](../prompts/communication.md) and [delivery](../prompts/delivery.md) prompts contain business instructions. Publishing upstream affects all projects. Check changes before publishing, keep notice placeholders and exclude identities, secrets and executable scripts.
+
+The workbench checks about once a minute and uses the validated set on the next model request or workflow operation. Missing or invalid files pause coordination. Fix or revert the upstream commit to recover. Wording changes preserve sent notices and acceptance. Changes to results, acceptance conditions or owners require another check. The workbench enforces tool permissions, human decisions and independent engineering review.
+
+Repository tool changes trigger a separate `template-sync/` branch and sync PR. Review its diff and checks and use `Create a merge commit` to preserve ancestry. Conflicts stop synchronization. Protect project `main` and local customizations. Business instructions apply before the sync PR merges.
