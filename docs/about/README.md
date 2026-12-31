@@ -15,7 +15,7 @@ Independent project code, materials and assets do not fall under this license me
 
 ## Create a project
 
-Use the workbench to create a public fork of `AIRTMETA/CollaborationTemplate`. The workbench records the starting revision in `settings/collaboration.json` and initializes the team and permissions. A bare fork alone lacks that setup.
+Use the workbench to create a public fork of the latest `main` of `AIRTMETA/CollaborationTemplate`. The workbench verifies the fork, records its starting revision in `settings/collaboration.json` and initializes the team and permissions. A bare fork alone lacks that setup.
 
 Start with product, design, frontend and backend roles as needed. One member can take several roles. Add the first UE role at creation or later to seed a private engineering repository from the selected `ModularStudio` revision. Further UE roles share the existing repository and version.
 
@@ -25,12 +25,12 @@ Start with product, design, frontend and backend roles as needed. One member can
 | --- | --- |
 | `materials/` and `analysis/` | Project team. Publicly shareable source material and requirements analysis. |
 | `design/` and `app/` | Contributors. Follow the [task-specific delivery paths](../delivery.md). |
-| `settings/` | Workbench. Manage assignments and permissions through project settings. |
+| `settings/` | Project administrators maintain workflow and reporting rules. Use the workbench for assignments and permissions. |
 | `docs/` | Shared guidance, [project context](../project/README.md) and generated records have different owners. |
-| `.github/` | Template maintainers. Delivery tools and automated checks. |
+| `.github/` | Project maintainers review delivery tools and automated checks. |
 
-## Upgrade a project
+## After creation
 
-An upstream change does not update an existing project by itself. Review the proposed changes against the recorded baseline. The workbench syncs shared bilingual guides, the glossary, contributor instructions, delivery tools and documentation checks. The homepage and `docs/project/` belong to the project. It preserves independent project edits and stops on conflicting changes. Do not replace a customized project tree with a fresh template checkout.
+The project uses its own `main` for assistant instructions, workflow and reporting. Later template changes have no effect on existing projects. The workbench neither updates the fork nor opens upgrade pull requests. Review any changes you want to adopt against your project files, including the homepage and `docs/project/`.
 
 An engineering template upgrade goes through the project’s engineering repository. Review the engineering changes there and keep the project repository linked to its own engineering repository.

@@ -57,7 +57,7 @@ kind: "standard"
 
 ## 流程配置
 
-管理员在上游 [流程配置](../settings/workflow.json) 修改数据。已接入的工作台从 `AIRTMETA/CollaborationTemplate` 的 `main` 定期读取，包括在办计划。项目副本仅记录建项或同步时的版本。规则变化不会重发已完成的交接。校验不通过时暂停相关自动操作。上文描述发布时的默认行为，运行时以下列字段为准。
+项目管理员在本项目 `main` 上维护[流程配置](../settings/workflow.json)。工作台将配置用于本项目的在办计划。规则变化不会重发已完成的交接。校验不通过时暂停相关自动操作。实际行为以下列字段为准。
 
 | 字段 | 选择 |
 | --- | --- |
@@ -89,8 +89,8 @@ kind: "standard"
 
 ## 维护项目助手
 
-在上游 `main` 维护 [流程配置](../settings/workflow.json)和[通知与工时](../settings/assistant.json)。[调度](../prompts/orchestrator.md)、[协调](../prompts/worker.md)、[计划](../prompts/planning.md)、[沟通](../prompts/communication.md)与[交付](../prompts/delivery.md)只写业务指令。写入上游会影响所有项目。发布前检查改动，保留通知占位符，切勿写入成员信息、凭据或可执行脚本。
+在项目 `main` 维护 [流程配置](../settings/workflow.json)和[通知与工时](../settings/assistant.json)。[调度](../prompts/orchestrator.md)、[协调](../prompts/worker.md)、[计划](../prompts/planning.md)、[沟通](../prompts/communication.md)与[交付](../prompts/delivery.md)只写业务指令。发布前检查改动，保留通知占位符，切勿写入成员信息、凭据或可执行脚本。
 
-工作台约每分钟检查一次，整组校验后用于下一次模型请求或流程处理。文件缺失或校验失败会暂停协作。修复或回退上游提交即可恢复。只改文案不会重新通知或撤销已确认的联验。交付、验收要求或负责人改变时需重新核对。工具权限、真人决定和独立工程评审始终由工作台校验。
+工作台约每分钟检查一次，整组校验后用于下一次模型请求或流程处理。文件缺失或校验失败会暂停协作。修复或回退项目提交即可恢复。只改文案不会重新通知或撤销已确认的联验。交付、验收要求或负责人改变时需重新核对。工具权限、真人决定和独立工程评审始终由工作台校验。
 
-仓库脚本变化会触发独立的 `template-sync/` 分支和同步 PR。请审查差异、核对检查结果并使用 `Create a merge commit` 保留上游历史。冲突时停止同步。避免直接覆盖项目 `main` 或丢弃本地定制。业务指令无需等待同步 PR 合并。
+模板只在建项时提供初始文件。工作台不会为已有项目读取模板的新规则，也不会为模板更新创建 PR。

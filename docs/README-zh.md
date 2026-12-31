@@ -17,7 +17,7 @@ kind: "index"
 | 如何分派任务、提交成果或解决越界错误？ | [任务与交付规则](delivery-zh.md) |
 | 如何提交 UE 改动或排查登记停滞？ | [UE 岗位交付](ue-zh.md) |
 | 为什么各岗时长相加与人员汇总不同？ | [响应时长](hours-zh.md) |
-| 为什么区分流程规则和工具发布？ | [发布决策](adr/0001-workflow-releases-zh.md) |
+| 为什么项目独立维护规则？ | [项目规则决策](adr/0001-workflow-releases-zh.md) |
 
 ## 项目实时记录
 

@@ -60,8 +60,4 @@ Shared material provided by the template maintainers for reuse across projects, 
 
 **Workflow policy**
 
-The shared decisions governing planning, review, handoff, acceptance and how response time is measured across projects.
-
-**Tool release**
-
-A reviewed version of repository tools that project maintainers can adopt separately from changes to the workflow policy.
+The rules in a project's own repository governing planning, review, handoff, acceptance and how response time is measured.

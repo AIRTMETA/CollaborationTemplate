@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkSync, checkMaintenance, scope, checkEntry, checkTask, authorize, references } from './scope-check.mjs'
+import { checkMaintenance, scope, checkEntry, checkTask, authorize, references } from './scope-check.mjs'
 const rules = 'roles:\n  web: app/**\n  ue: app/ue/project, app/ue/deliveries/**\nusers:\n  A: web\n  B: ue\ndeny: .github/**, .gitmodules'
 test('only a fresh admin maintenance branch at the current base may publish shared files', () => {
   const event = { created: true, ref: 'refs/heads/workbench/' + 'a'.repeat(32) }
@@ -69,6 +69,9 @@ test('one author can submit four tasks, never a union of permissions', () => {
   assert.equal(submit(0, ['app/web/a']), 'web')
   assert.equal(submit(1, ['app/api/b']), 'api')
   for (const i of [2,3]) assert.equal(submit(i, ['app/ue/project']), keys[i])
+  for (const file of ['settings/workflow.json', 'settings/assistant.json', 'prompts/planning.md', '.github/scripts/scope-check.mjs', 'LICENSE']) {
+    assert.throws(() => submit(0, ['app/web/a', file]))
+  }
   assert.throws(() => submit(0, ['app/web/a','app/api/b']))
   assert.throws(() => submit(0, ['app/ue/project'], true))
   assert.throws(() => submit(2, ['app/ue/project'], false))
@@ -90,20 +93,4 @@ test('separate registrations for one task cannot replace a previous file or use 
   assert.throws(() => check([file], { ...r, task: 35 }))
   pr.head.ref += '/bad'
   assert.throws(() => check([file]))
-})
-
-test('template sync accepts only an intact administrator merge of shared files',()=>{
-  const upstream='a'.repeat(40)
-  const input={permission:'admin',ref:'template-sync/'+upstream,parents:['base',upstream],base:'base',
-    upstream,files:['.github/scripts/scope-check.mjs'],modes:['100644'],clean:true}
-  checkSync(input)
-  const license = {...input,files:['LICENSE'],licenseBlob:'f288702d2fa16d3cdf0035b15a9fcbc552cd88e7'}
-  checkSync(license)
-  for (const change of [{licenseBlob:undefined},{licenseBlob:'b'.repeat(40)},{files:['LICENSE.md']},
-    {files:['app/LICENSE']},{modes:['120000']},{permission:'write'}])
-    assert.throws(()=>checkSync({...license,...change}))
-  for(const change of [{permission:'write'},{parents:['base']},{ref:'template-sync/other'},{modes:['120000']},{clean:false}])
-    assert.throws(()=>checkSync({...input,...change}))
-  for(const path of ['app/web/a','settings/team.yml','settings/scopes.yml','settings/ue.json','.gitmodules','docs/project/README.md','docs/events.ndjson'])
-    assert.throws(()=>checkSync({...input,files:[path]}))
 })

@@ -57,7 +57,7 @@ Create one plan per requirement. Each task belongs to one plan and can have mult
 
 ## Workflow configuration
 
-Administrators edit [the upstream rules](../settings/workflow.json). Connected workbenches periodically read `AIRTMETA/CollaborationTemplate` on `main` for all active plans. Project copies record the creation or sync version. Changes do not replay completed handoffs. Invalid rules suspend related automation. The earlier examples describe the release defaults. These fields control current behavior.
+Project administrators maintain [the workflow rules](../settings/workflow.json) on the project’s `main`. The workbench applies them to active plans in that project. Changes do not replay completed handoffs. Invalid rules suspend related automation. These fields control current behavior.
 
 | Field | Options |
 | --- | --- |
@@ -89,8 +89,8 @@ Send these commands separately in the original Feishu thread. Replace numbers an
 
 ## Maintaining the project assistant
 
-Edit the upstream `main` [workflow](../settings/workflow.json) and [notices and hours](../settings/assistant.json). The [router](../prompts/orchestrator.md), [worker](../prompts/worker.md), [planning](../prompts/planning.md), [communication](../prompts/communication.md) and [delivery](../prompts/delivery.md) prompts contain business instructions. Publishing upstream affects all projects. Check changes before publishing, keep notice placeholders and exclude identities, secrets and executable scripts.
+On the project’s `main`, edit the [workflow](../settings/workflow.json) and [notices and hours](../settings/assistant.json). The [router](../prompts/orchestrator.md), [worker](../prompts/worker.md), [planning](../prompts/planning.md), [communication](../prompts/communication.md) and [delivery](../prompts/delivery.md) prompts contain business instructions. Check changes before publishing, keep notice placeholders and exclude identities, secrets and executable scripts.
 
-The workbench checks about once a minute and uses the validated set on the next model request or workflow operation. Missing or invalid files pause coordination. Fix or revert the upstream commit to recover. Wording changes preserve sent notices and acceptance. Changes to results, acceptance conditions or owners require another check. The workbench enforces tool permissions, human decisions and independent engineering review.
+The workbench checks about once a minute and uses the validated set on the next model request or workflow operation. Missing or invalid files pause coordination. Fix or revert the project commit to recover. Wording changes preserve sent notices and acceptance. Changes to results, acceptance conditions or owners require another check. The workbench enforces tool permissions, human decisions and independent engineering review.
 
-Repository tool changes trigger a separate `template-sync/` branch and sync PR. Review its diff and checks and use `Create a merge commit` to preserve ancestry. Conflicts stop synchronization. Protect project `main` and local customizations. Business instructions apply before the sync PR merges.
+The template supplies the initial files when the project is created. The workbench never reads later template revisions for this project or opens pull requests for template updates.
