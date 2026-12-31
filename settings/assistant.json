@@ -2,13 +2,13 @@
   "version": 1,
   "hours": {
     "start": "plan_published",
-    "end": "submitted"
+    "end": "first_merge"
   },
   "messages": {
     "newTopic": "未新建计划。请回到项目群主界面，新发一条消息并提及项目助手，开启新话题。原话题可继续处理原计划的变更、异议、联验与结项。",
     "review": "请{audience}审查。{summary}。涉及 {impact}，共 {count} 个文件。",
     "blocked": "{reason}，暂勿合并。",
-    "ready": "检查已通过。核对无异议后，请在 GitHub 手动合并。工作台不会自动合并。",
+    "ready": "检查已通过。请管理岗核对交付范围和实测记录，无异议后在 GitHub 手动合并。",
     "object": "如需暂停，在本话题回复「异议 #{plan} #{task} 原因」。",
     "start": "下游可按本版开工。",
     "wait": "等合并通知再交接。",
