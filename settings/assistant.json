@@ -2,7 +2,7 @@
   "version": 1,
   "hours": {
     "start": "plan_published",
-    "end": "first_merge"
+    "end": "submitted"
   },
   "messages": {
     "newTopic": "未新建计划。请回到项目群主界面，新发一条消息并提及项目助手，开启新话题。原话题可继续处理原计划的变更、异议、联验与结项。",
