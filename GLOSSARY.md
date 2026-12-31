@@ -54,6 +54,10 @@ _Avoid_ Active labor time
 
 ## Managing change
 
+**Template content**
+
+Shared material provided by the template maintainers for reuse across projects, including scripts, workflows, configuration, prompts and documentation.
+
 **Workflow policy**
 
 The shared decisions governing planning, review, handoff, acceptance and how response time is measured across projects.

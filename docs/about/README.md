@@ -7,6 +7,12 @@ kind: "background"
 
 [English](README.md) | [中文](README-zh.md)
 
+## Template license
+
+The scripts, workflows, configuration, prompts and documentation supplied with this template are licensed under the [GNU General Public License, version 3 only](../../LICENSE) (`GPL-3.0-only`). Commercial use is permitted. When distributing a covered work, retain the required notices and include the license. Distribute covered modifications under the same terms and meet the corresponding source requirements when distributing object code.
+
+Independent project code, materials and assets do not fall under this license merely because they share a fork with the template. Check their terms separately, including those of any linked UE repository. If you incorporate template content into a deliverable, review the license before distribution.
+
 ## Create a project
 
 Use the workbench to create a public fork of `AIRTMETA/CollaborationTemplate`. The workbench records the starting revision in `settings/collaboration.json` and initializes the team and permissions. A bare fork alone lacks that setup.
