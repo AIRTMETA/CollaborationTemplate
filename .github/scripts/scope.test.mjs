@@ -9,7 +9,7 @@ test('only a fresh admin maintenance branch at the current base may publish shar
   assert.throws(() => checkMaintenance(event, 'write', 'base', ['base'], paths))
   assert.throws(() => checkMaintenance(event, 'admin', 'other', ['base'], paths))
   assert.throws(() => checkMaintenance({ ...event, created: false }, 'admin', 'base', ['base'], paths))
-  for (const path of ['app/web/a', 'app/ue/deliveries/1.yml', '.github/workflows/new.yml', 'materials/file']) {
+  for (const path of ['LICENSE', 'app/web/a', 'app/ue/deliveries/1.yml', '.github/workflows/new.yml', 'materials/file']) {
     assert.throws(() => checkMaintenance(event, 'admin', 'base', ['base'], [...paths, path]))
   }
 })
@@ -97,6 +97,11 @@ test('template sync accepts only an intact administrator merge of shared files',
   const input={permission:'admin',ref:'template-sync/'+upstream,parents:['base',upstream],base:'base',
     upstream,files:['.github/scripts/scope-check.mjs'],modes:['100644'],clean:true}
   checkSync(input)
+  const license = {...input,files:['LICENSE'],licenseBlob:'f288702d2fa16d3cdf0035b15a9fcbc552cd88e7'}
+  checkSync(license)
+  for (const change of [{licenseBlob:undefined},{licenseBlob:'b'.repeat(40)},{files:['LICENSE.md']},
+    {files:['app/LICENSE']},{modes:['120000']},{permission:'write'}])
+    assert.throws(()=>checkSync({...license,...change}))
   for(const change of [{permission:'write'},{parents:['base']},{ref:'template-sync/other'},{modes:['120000']},{clean:false}])
     assert.throws(()=>checkSync({...input,...change}))
   for(const path of ['app/web/a','settings/team.yml','settings/scopes.yml','settings/ue.json','.gitmodules','docs/project/README.md','docs/events.ndjson'])

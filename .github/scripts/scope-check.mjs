@@ -114,14 +114,15 @@ const maintenanceFiles = new Set([
 ])
 
 // An upgrade is a verified merge of the official upstream, never a role submission.
-export function checkSync({permission, ref, parents, base, upstream, files, modes, clean}) {
+const gplV3Blob = 'f288702d2fa16d3cdf0035b15a9fcbc552cd88e7' // GNU GPL version 3, upstream Git blob
+export function checkSync({permission, ref, parents, base, upstream, files, modes, clean, licenseBlob}) {
   assert.equal(permission, 'admin', 'An administrator must open template syncs')
   assert.match(upstream, /^[0-9a-f]{40}$/)
   assert.equal(ref, 'template-sync/' + upstream)
   assert.deepEqual(parents, [base, upstream])
   assert(clean, 'Unexpected merge tree')
   assert(files.length && files.length === modes.length && modes.every(mode => mode === '100644'))
-  assert(files.every(path => maintenanceFiles.has(path) &&
+  assert(files.every(path => path === 'LICENSE' ? licenseBlob === gplV3Blob : maintenanceFiles.has(path) &&
     /^(?:\.github\/|prompts\/|docs\/(?!project\/|progress\.md|events\.ndjson)|GLOSSARY|AGENTS\.md|settings\/(?:workflow|assistant)\.json)/.test(path)), 'Unsupported sync path')
 }
 
@@ -176,7 +177,12 @@ async function checkPull(pr) {
     if (main !== upstream) assert.equal((await api(source + '/compare/' + upstream + '...' + main + '?per_page=1')).status,'ahead')
     const expected = git('merge-tree','--write-tree',base,upstream).trim().split('\n')[0]
     const modes = files.map(path => git('ls-tree',head,'--',path).split(' ')[0])
-    checkSync({permission,ref:pr.head.ref,parents,base,upstream,files,modes,clean:expected === git('rev-parse',head+'^{tree}').trim()})
+    let licenseBlob
+    if (files.includes('LICENSE')) {
+      assert(!git('ls-tree',pr.base.sha,'--','LICENSE').trim(), 'Cannot replace a project license')
+      licenseBlob = git('rev-parse',head+':LICENSE').trim()
+    }
+    checkSync({permission,ref:pr.head.ref,parents,base,upstream,files,modes,licenseBlob,clean:expected === git('rev-parse',head+'^{tree}').trim()})
     console.log('Verified upstream template sync')
     return
   }
