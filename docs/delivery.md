@@ -9,13 +9,15 @@ kind: "standard"
 
 ## Assign one role per task
 
-Create a `plan` issue with the goal, dependencies and acceptance criteria. Create a separate `task` issue for each role involved. Assign the role’s GitHub account. Copy the role name and order from [the roster](../settings/team.yml).
+Start a new Feishu group topic. The assistant uses [the roster](../settings/team.yml) to propose participating roles, outputs, acceptance criteria and direct dependencies. Roles can comment. Each revision replaces the old code. The manager replies in the same thread with `确认计划 草案编号`, replacing the placeholder with the latest draft code. The workbench creates a `plan` and one `task` for each participating role. Tasks without prerequisites start immediately.
 
-For example, a frontend task for plan 12 can include these lines. Replace the example login and order with the project values. Preserve the Chinese field names and separators.
+This frontend task needs design and backend. Use actual logins, role keys and task numbers. Write `依赖任务：无` for independent work.
 
 ```text
 归属计划：#12
-**角色**：前端 · example-user · 顺序 3
+**角色**：前端 · example-user
+岗位标识：frontend
+依赖任务：#14、#15
 ```
 
 Keep both issues open during delivery. One person can handle frontend and backend by taking two tasks on separate branches. Each task permits only its own role’s changes.
@@ -43,14 +45,14 @@ For an ordinary task, target `main` in the project repository. For plan 12 and t
 
 Every pull request into a new project’s protected `main` must pass `documentation` and `scope`. This includes code-only changes. A successful documentation check does not grant permission to change files outside the task.
 
-If `scope` fails, check the two references, the assigned account, role order and every changed path. Move unrelated changes to their own task. Push corrections to the original branch. A passing check confirms submission eligibility. The reviewer still assesses the deliverable against the plan.
+If `scope` fails, check the two references, the assigned account, role key and every changed path. Move unrelated changes to their own task. Push corrections to the original branch. A passing check confirms submission eligibility. The reviewer still assesses the deliverable against the plan.
 
 ## Handoff and completion
 
-Create one plan per requirement. Each task belongs to one plan and can have multiple project pull requests. Each pull request belongs to one task. Avoid issue-closing keywords. Declare multiple dependencies with `依赖任务：#33, #32` on the task or use role order by default.
+Create one plan per requirement. Each task belongs to one plan and can have multiple project pull requests. Each pull request belongs to one task. Avoid issue-closing keywords. Early PRs are allowed. Roster position has no effect on handoffs.
 
 1. The workbench requests review by downstream roles and the manager in the original Feishu topic. After notification, successful checks and resolution of objections, anyone with merge access may merge an ordinary pull request without waiting for replies.
-2. Hand off each usable increment only after the project merge lands. Notify downstream roles to update after later merges. Other changes may still be pending. UE requires independent engineering review and one handoff after registration merges.
+2. Each upstream task needs one valid project merge, satisfied prerequisites and no objection or pending change. Then the workbench signals the downstream task once. Later merges only request a sync. Early work cannot bypass dependencies. UE requires a merged registration after independent review.
 3. On a requirement change, record the reason, scope and revised criteria on the plan and affected tasks. Mark those tasks pending. Update open reviews or add new pull requests to the same task. Late objections suspend acceptance until verified after correction or rollback.
 4. Closed unmerged work remains blocking unless the manager confirms its withdrawal with a reason. Every active task needs a merged result. Merge all remaining pull requests.
 5. Test the integrated revisions. Once verification passes with no pending changes or objections, ask the manager in the original Feishu topic whether to finish. Keep the plan and tasks open until confirmation.
@@ -63,8 +65,8 @@ Project administrators maintain [the workflow rules](../settings/workflow.json) 
 | --- | --- |
 | `reviewAudience` | `manager-and-downstream` contacts the manager and dependents. `manager-and-team` includes every task owner |
 | `ordinaryApproval` | `notice` only requires notice. `independent-review` also requires independent approval of the current commit |
-| `handoff` | `merged` starts after merge. `submitted` permits an ordinary start at review. UE always waits for registration merge |
-| `dependencies` | `explicit-or-order` falls back to role order. `explicit` follows declared dependencies only |
+| `handoff` | Use `merged` with per-plan dependencies. UE requires a merged registration |
+| `dependencies` | `per-plan` uses direct prerequisites approved for each plan. Other values support legacy projects |
 | `onChange` | `merge-after-change` needs a later merge. `new-pr-after-change` needs a newly opened and merged pull request |
 | `integrationEvidence` | `auto` collects revisions and records. In `required` mode the manager includes both with the first command. |
 

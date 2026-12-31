@@ -23,10 +23,11 @@ export function verify(read, exists, project = false) {
     const fields = {
       version: [1], reviewAudience: ['manager-and-downstream', 'manager-and-team'],
       ordinaryApproval: ['notice', 'independent-review'], handoff: ['merged', 'submitted'],
-      dependencies: ['explicit-or-order', 'explicit'], onChange: ['merge-after-change', 'new-pr-after-change'],
+      dependencies: ['explicit-or-order', 'explicit', 'per-plan'], onChange: ['merge-after-change', 'new-pr-after-change'],
       integrationEvidence: ['required','auto'], completion: ['manager'], ueReview: ['non-author'], results: ['all-nonvoid'],
     }
-    if (Object.keys(fields).length !== Object.keys(policy).length ||
+    if ((policy.dependencies === 'per-plan' && policy.handoff !== 'merged') ||
+        Object.keys(fields).length !== Object.keys(policy).length ||
         Object.entries(fields).some(([k, choices]) => !choices.includes(policy[k]))) report(rulesFile, 'unsupported workflow rule')
   } catch { report(rulesFile, 'missing or invalid workflow rules') }
   const assistant = 'settings/assistant.json'

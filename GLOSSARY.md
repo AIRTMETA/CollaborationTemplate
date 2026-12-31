@@ -14,6 +14,14 @@ A set of related tasks with a shared goal and acceptance criteria.
 
 A unit of work assigned to one role within a plan.
 
+**Task dependency**
+
+An agreed prerequisite within one plan. A task can have several prerequisites or none. The order of names in the roster has no scheduling meaning.
+
+**Ready to start**
+
+A task whose manager has approved the plan and whose prerequisites are all satisfied. A first valid merge can release work without completing final acceptance.
+
 **Role**
 
 A responsibility with its own deliverable and permitted scope. A person may hold several roles.

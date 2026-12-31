@@ -3,7 +3,7 @@
   "reviewAudience": "manager-and-downstream",
   "ordinaryApproval": "notice",
   "handoff": "merged",
-  "dependencies": "explicit-or-order",
+  "dependencies": "per-plan",
   "onChange": "merge-after-change",
   "integrationEvidence": "auto",
   "completion": "manager",

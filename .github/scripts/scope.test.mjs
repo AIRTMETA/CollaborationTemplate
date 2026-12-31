@@ -94,3 +94,15 @@ test('separate registrations for one task cannot replace a previous file or use 
   pr.head.ref += '/bad'
   assert.throws(() => check([file]))
 })
+
+test('a role key replaces order and never grants sibling scopes', () => {
+  const team = 'roles:\n  - key: web\n    name: 前端\n    github: A\n    deliverable_dir: app/web/'
+  const plan = { number: 1, state: 'open', labels: [{name:'plan'}] }
+  const body = '归属计划：#1\n**角色**：前端 · A\n岗位标识：web\n依赖任务：#3、#4'
+  const run = (text, assignees = [{login:'A'}]) => authorize(team, rules, 'A', ['app/web/screen.html'],
+    { body: text, state: 'open', labels: [{name:'task'}], assignees }, plan, false)
+  assert.equal(run(body), 'web')
+  assert.throws(() => run(body.replace('：web','：ue')))
+  assert.throws(() => run(body + '\n岗位标识：web'))
+  assert.throws(() => run(body, []))
+})

@@ -42,7 +42,12 @@ export function checkTask(task, plan, role, login) {
   assert(!plan.pull_request && plan.state === 'open' && plan.labels.some(l => l.name === 'plan'), '需要开放的计划')
   assert.equal(task.body.match(/归属计划[：:]\s*#(\d+)/)?.[1], String(plan.number))
   assert.equal(task.body.match(/\*\*角色\*\*[：:]\s*([^·\n]+)/)?.[1].trim(), role.name, '任务岗位不符')
-  if (role.order) assert.equal(task.body.match(/^\*\*角色\*\*[：:].*·\s*顺序\s*(\d+)\s*$/m)?.[1], role.order, '任务岗位顺序不符')
+  const keys = [...task.body.matchAll(/^岗位标识[：:][ \t]*(.*)$/gm)]
+  if (keys.length) {
+    assert.equal(keys.length, 1, '任务岗位标识不唯一')
+    assert.equal(keys[0][1].trim(), role.key, '任务岗位标识不符')
+    assert.equal(task.assignees?.length, 1, '任务应有一位负责人')
+  } else if (role.order) assert.equal(task.body.match(/^\*\*角色\*\*[：:].*·\s*顺序\s*(\d+)\s*$/m)?.[1], role.order, '任务岗位顺序不符')
   if (task.assignees?.length) assert(task.assignees.some(a => a.login.toLowerCase() === login.toLowerCase()), '任务已分给其他账号')
 }
 
@@ -69,7 +74,7 @@ export function authorize(team, rules, login, files, task, plan, ue) {
   const matches = roles.filter(r => r.name === name)
   assert(name && matches.length === 1, '任务岗位缺失或重复')
   const role = matches[0]
-  assert(role.ue === ue && (role.order || role.key === 'ue'), '任务交付类型或顺序不匹配')
+  assert(role.ue === ue && (role.order || role.key === 'ue' || /^岗位标识[：:]/m.test(task.body)), '任务交付类型或岗位标识不匹配')
   assert((role.key === 'ue' && !role.owner) || role.owner?.toLowerCase() === login.toLowerCase(), '账号与任务岗位不符')
   checkTask(task, plan, role, login)
   scope(rules, login, files, role.key)
